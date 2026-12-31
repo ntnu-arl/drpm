@@ -1,0 +1,21 @@
+# Replication image for ntnu-arl/drpm, layered on the authors' own image.
+#
+#   docker build -t drpm .                                                  (authors' Dockerfile, unchanged)
+#   docker build -f docker/Dockerfile.demo -t drpm:demo docker
+#   docker run --rm drpm:demo                                               (reference numbers + Monte Carlo, 1 min)
+#   docker run --rm -v <data>:/data drpm:demo /demo/run_tunnel.sh           (public tunnel bag of the paper's Exp. 4)
+ARG BASE=drpm
+FROM ${BASE}
+
+RUN apt-get update && apt-get install -y --no-install-recommends python3-pip && rm -rf /var/lib/apt/lists/*
+RUN pip3 install --no-cache-dir numpy==1.24.4 rosbags==0.9.23
+
+COPY . /demo
+RUN cd /demo && for t in test_reference test_monte_carlo test_normals tunnel_odometry; do \
+      g++ -std=c++14 -O2 -Wall -I/usr/include/eigen3 -I/example/src -I/demo -o /usr/local/bin/$t $t.cpp || exit 1; \
+    done
+
+RUN useradd --create-home demo
+USER demo
+WORKDIR /home/demo
+CMD ["/demo/run_demo.sh"]

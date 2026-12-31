@@ -1,0 +1,18 @@
+diff --git a/src/degeneracy.h b/src/degeneracy.h
+index 7f43d7f..2be5158 100644
+--- a/src/degeneracy.h
++++ b/src/degeneracy.h
+@@ -158,7 +158,11 @@ auto EstimateNormal(const Eigen::Matrix<T, 3, N>& points, const T& stDevPoint, c
+ 
+   const Matrix3 covariance_of_normal = stDevPoint * stDevPoint * (1 / T(N)) * eigenvectors * Vector3(0, 1 / mid_eigenvalue, 1 / max_eigenvalue).asDiagonal() * eigenvectors.transpose();
+ 
+-  return std::make_tuple(normal, variance, distance_to_origin, covariance_of_normal);
++  // ComputeNoiseEstimate expects the covariance of the rotation eta, with n_hat = n + [n]x * eta (eqs. 8 and 34)
++  const Matrix3 nx = VectorToSkew<T>(normal);
++  const Matrix3 covariance_of_rotation = nx * covariance_of_normal * nx.transpose();
++
++  return std::make_tuple(normal, variance, distance_to_origin, covariance_of_rotation);
+ }
+ 
+ }  // namespace degeneracy
+\ No newline at end of file
